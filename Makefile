@@ -1,13 +1,14 @@
 PYTHON := python3
 PIP    := $(PYTHON) -m pip
 
-.PHONY: install run debug clean lint lint-strict help
+.PHONY: install run visual debug clean lint lint-strict help
 
 help:
 	@echo "******************************************************************"
 	@echo "*Fly-in -- available targets:                                     *"
 	@echo "*  make install        Install project dependencies               *"
 	@echo "*  make run            Launch the interactive map menu            *"
+	@echo "*  make visual         Same menu + animated matplotlib window     *"
 	@echo "*  make debug          Launch the menu under pdb	      	  *"
 	@echo "*  make clean          Remove caches and bytecode	          *"
 	@echo "*  make lint           flake8 + mypy with mandatory flags	  *"
@@ -20,6 +21,9 @@ install:
 
 run:
 	$(PYTHON) main.py --menu
+
+visual:
+	$(PYTHON) main.py --menu --visual
 
 debug:
 	$(PYTHON) -m pdb main.py

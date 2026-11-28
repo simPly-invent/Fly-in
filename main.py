@@ -17,7 +17,7 @@ from typing import List, Optional
 
 from flyin.menu import Menu
 from flyin.parser import MapParseError, MapParser
-from flyin.simulator import Simulator
+from flyin.simulator import Simulator, TurnReport
 from flyin.view import TerminalView
 
 DEFAULT_MAPS_ROOT = Path(__file__).resolve().parent / "maps"
@@ -47,6 +47,17 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="print only the spec-mandated lines (one per turn)",
     )
     parser.add_argument(
+        "--visual",
+        action="store_true",
+        help="open an animated matplotlib window after the simulation",
+    )
+    parser.add_argument(
+        "--save-gif",
+        metavar="PATH",
+        default=None,
+        help="export the matplotlib animation as a GIF file",
+    )
+    parser.add_argument(
         "map_file",
         nargs="?",
         default=None,
@@ -55,7 +66,25 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _simulate(map_file: str, use_colour: bool, spec_only: bool) -> int:
+def _visualize(simulator: Simulator, reports: List[TurnReport],
+               show: bool, gif_path: Optional[str]) -> None:
+    """Render the run with matplotlib (window and/or GIF export)."""
+    try:
+        from flyin.plot_view import PlotView
+    except ImportError:
+        print("matplotlib is not installed: run `make install`.",
+              file=sys.stderr)
+        return
+    view = PlotView(simulator, reports)
+    if gif_path is not None:
+        view.save(gif_path)
+        print(f"Animation saved to {gif_path}")
+    if show:
+        view.show()
+
+
+def _simulate(map_file: str, use_colour: bool, spec_only: bool,
+              show: bool = False, gif_path: Optional[str] = None) -> int:
     """Parse, simulate, and render a single map; return a process exit code.
 
     Returns 0 on success, 2 for parse/IO errors, and 3 if the simulation
@@ -76,6 +105,8 @@ def _simulate(map_file: str, use_colour: bool, spec_only: bool) -> int:
 
     view = TerminalView(simulator, use_colour=use_colour)
     view.render_full(paths, reports, spec_only=spec_only)
+    if show or gif_path is not None:
+        _visualize(simulator, reports, show, gif_path)
     return 0
 
 
@@ -103,15 +134,20 @@ def run(argv: Optional[List[str]] = None) -> int:
             if choice is None:
                 print("Bye.")
                 return 0
-            _simulate(str(choice), use_colour, spec_only)
+            _simulate(str(choice), use_colour, spec_only,
+                      args.visual, args.save_gif)
             if not _wait_for_enter():
                 return 0
     else:
+        if args.map_file is None:
+            print("Give a map file, or use --menu.", file=sys.stderr)
+            return 1
         map_path = Path(args.map_file)
         if map_path.is_dir():
             print("Use --menu to browse a directory.", file=sys.stderr)
             return 1
-        _simulate(str(map_path), use_colour, spec_only)
+        _simulate(str(map_path), use_colour, spec_only,
+                  args.visual, args.save_gif)
     return 0
 
 

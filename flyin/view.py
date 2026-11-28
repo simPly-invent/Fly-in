@@ -1,9 +1,7 @@
 """Terminal visualization with ANSI colors for the drone simulation.
 
-This is the project's single visual layer: a coloured, step-by-step terminal
-render. It satisfies the subject's "visual representation" requirement on its
-own (a GUI is an optional bonus, deliberately left out to keep the project
-light and fully defendable).
+This is the project's main visual layer: a coloured, step-by-step terminal
+render. An optional animated matplotlib view lives in ``flyin/plot_view.py``.
 """
 
 from __future__ import annotations

@@ -31,7 +31,8 @@ all implemented from scratch in the `flyin/` package.
 │   ├── parser.py          #   MapParser, MapParseError
 │   ├── pathfinder.py      #   PathFinder (BFS + edge-disjoint paths)
 │   ├── simulator.py       #   Drone, PathMonitor, Simulator (turn engine)
-│   └── view.py            #   TerminalView (ANSI-coloured rendering)
+│   ├── view.py            #   TerminalView (ANSI-coloured rendering)
+│   └── plot_view.py       #   PlotView (animated matplotlib rendering)
 └── maps/                  # provided test maps (easy / medium / hard / challenger)
 ```
 
@@ -45,7 +46,8 @@ make install
 
 The simulation requires Python 3.10 or later and a single runtime dependency,
 `pydantic` (used for the turn-report value objects). `requirements.txt` also
-lists the dev tooling (flake8, mypy).
+lists the dev tooling (flake8, mypy) and `matplotlib`, used only by the
+optional graphical visualizer.
 
 ### Run
 
@@ -56,6 +58,21 @@ python main.py --menu           # interactive map menu
 python main.py --no-color       # plain output (no ANSI colours)
 python main.py --spec-only      # only the spec-mandated lines (one per turn)
 ```
+
+### Visualizer (matplotlib)
+
+```sh
+make visual                                   # menu + animated window
+python main.py maps/medium/03_priority_puzzle.txt --visual
+python main.py maps/hard/01_maze_nightmare.txt --save-gif run.gif
+```
+
+The simulation runs as usual, then a matplotlib window replays it: zones at
+their map coordinates (colour from `color=`, shape from the zone type),
+connections thicker when their capacity is higher, and every drone gliding
+from zone to zone turn by turn. A drone flying toward a restricted zone stops
+halfway on the connection during its transit turn. `--save-gif` exports the
+same animation to a GIF file.
 
 The program launches an interactive menu listing every map found under `maps/`
 (or under `--maps-root`); pick one and its simulation runs. To test your own
@@ -69,6 +86,8 @@ Available CLI options:
 | `--no-color`   | Disable ANSI colours (useful for piping or for CI logs).     |
 | `--spec-only`  | Print only the spec-mandated lines (one per turn).           |
 | `--maps-root`  | Directory scanned by the interactive menu (default: `./maps`).|
+| `--visual`     | Open an animated matplotlib window after the simulation.     |
+| `--save-gif P` | Export the matplotlib animation to the GIF file `P`.         |
 
 Default output prints a header, the candidate paths, a legend, the
 turn-by-turn log, the spec-mandated lines and a short statistics block.
@@ -180,9 +199,14 @@ zones. The default output is structured: header, candidate paths, legend,
 turn-by-turn log, the strict spec-format lines, and statistics (total turns,
 total path cost, average turns per drone). The `--spec-only` flag strips
 everything except the spec-mandated movement lines so the output can be
-diffed against an expected log. The coloured terminal output is the project's
-single visual layer and satisfies the subject's visual-representation
-requirement on its own.
+diffed against an expected log.
+
+`PlotView` (`flyin/plot_view.py`) is an optional graphical layer built on
+matplotlib. It only replays the `TurnReport` log (it never touches the
+movement logic): positions are rebuilt turn by turn, interpolated with an
+easing curve, and drones sharing a zone are fanned out on a small circle so
+they stay visible. matplotlib is imported lazily, so the terminal mode keeps
+working without it.
 
 ## Performance targets
 
