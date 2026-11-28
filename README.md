@@ -15,7 +15,7 @@ fully type-checked (mypy) and lint-clean (flake8). No external graph library
 is used — the BFS, the multi-path search and the turn-by-turn simulation are
 all implemented from scratch in the `flyin/` package.
 
-![Fly-in simulation on a medium map](docs/demo.gif)
+![Fly-in matplotlib visualizer on a medium map (03_priority_puzzle)](docs/demo.gif)
 
 ## Project layout
 
